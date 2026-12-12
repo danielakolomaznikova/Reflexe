@@ -4,7 +4,7 @@
  * - Připomínky (pomocí periodic sync, fallback přes in-app setTimeout v index.html)
  * - Klik na notifikaci otevře formulář
  */
-const CACHE_VERSION = 'reflexe-v1';
+const CACHE_VERSION = 'reflexe-v2';
 const ASSETS = [
   './',
   './index.html',

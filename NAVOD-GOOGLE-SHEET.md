@@ -10,7 +10,7 @@ Nastavení zabere **5–10 minut a děláš ho jen jednou**.
 
 1. Otevři [sheets.google.com](https://sheets.google.com) a klikni **+ Blank** (Nový prázdný sheet).
 2. Pojmenuj ho nahoře vlevo: **Reflexe deník**.
-3. List (sheet) dole nech být — skript si vytvoří list „Reflexe" sám.
+3. List (sheet) dole nech být — skript si sám vytvoří listy „Reflexe" (bloky), „Aktivity" (činnosti pro audit Výkupu času) a „Večer" (večerní reflexe).
 
 Žádnou hlavičku ani data sem nepiš — Apps Script to udělá při prvním zápisu.
 
@@ -40,7 +40,7 @@ Nastavení zabere **5–10 minut a děláš ho jen jednou**.
 1. Vpravo nahoře klikni modré tlačítko **Deploy → New deployment**.
 2. Vedle „Select type" klikni na **ikonu ozubeného kola ⚙** → vyber **Web app**.
 3. Vyplň formulář:
-   - **Description:** `Reflexe webhook v1`
+   - **Description:** `Reflexe webhook v2`
    - **Execute as:** `Me (tvůj.email@gmail.com)`
    - **Who has access:** `Anyone` ← **musí být Anyone**, jinak appka nebude moct volat
 4. Klikni **Deploy**.

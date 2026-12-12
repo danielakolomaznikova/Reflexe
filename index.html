@@ -79,7 +79,7 @@
     margin-bottom: 10px; flex-wrap: wrap;
   }
   .scale-label { color: var(--muted); font-size: 13px; min-width: 100px; }
-  .slider-wrap { flex: 1; min-width: 200px; position: relative; }
+  .slider-wrap { flex: 1; min-width: 140px; position: relative; }
   input[type=range] { width: 100%; accent-color: var(--gold); height: 36px; }
   .slider-ticks {
     display: flex; justify-content: space-between;
@@ -207,6 +207,45 @@
     padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
     margin-left: 6px;
   }
+  /* Režimy, aktivity, pocity */
+  .mode-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .mode-tabs button {
+    margin: 0; padding: 10px 12px; font-size: 14px;
+    background: #fff; color: var(--navy); border: 2px solid var(--border);
+  }
+  .mode-tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .part-title {
+    color: var(--gold); font-weight: 700; font-size: 12px; letter-spacing: 1.5px;
+    text-transform: uppercase; margin: 22px 0 10px;
+  }
+  .act-row {
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; margin-bottom: 10px; background: #FCFBF7;
+  }
+  .act-row input[type=text], .act-row select, .text-input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font: inherit; font-size: 14px; background: #fff;
+  }
+  .act-grid { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin-top: 8px; }
+  .act-grid input[type=number] { width: 100%; background: #fff; }
+  .act-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .act-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .act-del {
+    width: auto; margin: 0; padding: 4px 8px; font-size: 12px; font-weight: 600;
+    background: none; color: var(--muted); border: none; text-decoration: underline;
+  }
+  .add-btn { margin-top: 0; padding: 10px; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chips label { cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips span {
+    display: inline-block; padding: 8px 12px; border-radius: 18px;
+    border: 1px solid var(--border); background: #FCFBF7;
+    font-size: 14px; color: var(--text); user-select: none;
+  }
+  .chips input:checked + span { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .chips input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .text-input:focus, .act-row input:focus, .act-row select:focus { outline: none; border-color: var(--gold); }
 </style>
 </head>
 <body>
@@ -214,8 +253,8 @@
 
 <header>
   <h1>DENÍK REFLEXE</h1>
-  <div class="subtitle">Reflexe bloku <span id="block-time">10:00</span></div>
-  <div class="meta"><span id="block-date">—</span> · trvání cca 3 minuty</div>
+  <div class="subtitle"><span id="mode-title">Reflexe bloku</span> <span id="block-time">10:00</span></div>
+  <div class="meta"><span id="block-date"></span> · <span id="mode-dur">trvání cca 4 minuty</span></div>
 </header>
 
 <div id="notif-banner" class="notif-banner" style="display:none">
@@ -223,8 +262,13 @@
   <button id="notif-btn" class="gold">Zapnout</button>
 </div>
 
+<div class="mode-tabs" role="tablist">
+  <button type="button" id="tab-blok" class="on">Blok</button>
+  <button type="button" id="tab-vecer">Večer</button>
+</div>
+
 <div class="hint">
-  Odpovídej rychle a poctivě. Škály: <strong>1 = slabé, 10 = mistrovské</strong>.
+  <span id="hint-text">Odpovídej rychle a poctivě. Škály: <strong>1 = slabé, 10 = mistrovské</strong>.</span>
   <button type="button" class="settings-link" id="settings-toggle">⚙ Nastavení automatického ukládání</button>
 </div>
 
@@ -245,14 +289,69 @@
 
 <form id="reflexe-form">
 
+<div class="part-title">Co jsem dělala</div>
+
 <div class="question">
-  <div class="q-header"><span class="q-num">1/8</span><span class="q-title">Aktivity v bloku</span></div>
-  <div class="q-desc">Co jsi za poslední 2 hodiny dělala?</div>
-  <textarea name="aktivity" placeholder="např. Psaní nabídky pro XY, 3× call, úprava EB21 materiálu…"></textarea>
+  <div class="q-header"><span class="q-num">1/10</span><span class="q-title">Aktivity v bloku</span></div>
+  <div class="q-desc">Co jsi za poslední 2 hodiny dělala? U každé činnosti oblast, minuty, hodnota a energie. Jde to do auditu Výkupu času.</div>
+  <div id="act-list"></div>
+  <button type="button" class="secondary add-btn" id="act-add">+ Přidat aktivitu</button>
+</div>
+
+<div class="part-title">Jak jsem to žila</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">2/10</span><span class="q-title">Jak se cítím</span></div>
+  <div class="q-desc">Co ve mně teď je? Vyber vše, co sedí. Bez hodnocení.</div>
+  <div class="chips">
+    <label><input type="checkbox" name="pocity" value="klid"><span>klid</span></label>
+    <label><input type="checkbox" name="pocity" value="radost"><span>radost</span></label>
+    <label><input type="checkbox" name="pocity" value="vděčnost"><span>vděčnost</span></label>
+    <label><input type="checkbox" name="pocity" value="nadšení"><span>nadšení</span></label>
+    <label><input type="checkbox" name="pocity" value="zvědavost"><span>zvědavost</span></label>
+    <label><input type="checkbox" name="pocity" value="hrdost"><span>hrdost</span></label>
+    <label><input type="checkbox" name="pocity" value="blízkost"><span>blízkost</span></label>
+    <label><input type="checkbox" name="pocity" value="únava"><span>únava</span></label>
+    <label><input type="checkbox" name="pocity" value="napětí"><span>napětí</span></label>
+    <label><input type="checkbox" name="pocity" value="tlak"><span>tlak</span></label>
+    <label><input type="checkbox" name="pocity" value="úzkost"><span>úzkost</span></label>
+    <label><input type="checkbox" name="pocity" value="vztek"><span>vztek</span></label>
+    <label><input type="checkbox" name="pocity" value="smutek"><span>smutek</span></label>
+    <label><input type="checkbox" name="pocity" value="prázdno"><span>prázdno</span></label>
+    <label><input type="checkbox" name="pocity" value="zahlcení"><span>zahlcení</span></label>
+    <label><input type="checkbox" name="pocity" value="nuda"><span>nuda</span></label>
+  </div>
+  <input type="text" class="text-input" name="pocity_jine" placeholder="Jiný pocit, vlastními slovy" autocomplete="off">
+  <div class="scale-row" style="margin-top:14px">
+    <span class="scale-label">Energie (1–10):</span>
+    <div class="slider-wrap">
+      <input type="range" name="energie_score" min="1" max="10" value="5" data-target="energie_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="energie_val">5</span>
+  </div>
+  <label class="note-label">Tělo</label>
+  <div class="chips">
+    <label><input type="checkbox" name="telo" value="uvolněné"><span>uvolněné</span></label>
+    <label><input type="checkbox" name="telo" value="lehké"><span>lehké</span></label>
+    <label><input type="checkbox" name="telo" value="stažené"><span>stažené</span></label>
+    <label><input type="checkbox" name="telo" value="těžké"><span>těžké</span></label>
+    <label><input type="checkbox" name="telo" value="neklidné"><span>neklidné</span></label>
+    <label><input type="checkbox" name="telo" value="bolí"><span>bolí</span></label>
+    <label><input type="checkbox" name="telo" value="hlad nebo žízeň"><span>hlad nebo žízeň</span></label>
+  </div>
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">2/8</span><span class="q-title">80/20 – Pareto</span></div>
+  <div class="q-header"><span class="q-num">3/10</span><span class="q-title">Co jsem v tom bloku žila</span></div>
+  <div class="q-desc">Byla jsem u toho, nebo jsem to jen odbavila? Co se mě dotklo?</div>
+  <textarea name="co_jsem_zila" placeholder="Jedna dvě věty. Třeba: s klientem jsem byla opravdu přítomná, u e-mailů jsem byla jinde."></textarea>
+</div>
+
+<div class="part-title">Jak jsem pracovala</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">4/10</span><span class="q-title">80/20 – Pareto</span></div>
   <div class="q-desc">Dělala jsi těch 20 % činností, co generují 80 % výsledku?</div>
   <div class="scale-row">
     <span class="scale-label">Skóre 1–10:</span>
@@ -272,7 +371,7 @@
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">3/8</span><span class="q-title">Parkinsonův zákon</span></div>
+  <div class="q-header"><span class="q-num">5/10</span><span class="q-title">Parkinsonův zákon</span></div>
   <div class="q-desc">Šlo to rychleji? Byla jsi ve flow?</div>
   <div class="scale-row">
     <span class="scale-label">Skóre 1–10:</span>
@@ -287,13 +386,13 @@
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">4/8</span><span class="q-title">Žrouti času</span></div>
+  <div class="q-header"><span class="q-num">6/10</span><span class="q-title">Žrouti času</span></div>
   <div class="q-desc">Jací žrouti se objevili?</div>
   <textarea name="zrouti" placeholder="např. 20 min scroll Instagramu, 2× přerušila mě kolegyně…"></textarea>
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">5/8</span><span class="q-title">Posun k cílům + setup</span></div>
+  <div class="q-header"><span class="q-num">7/10</span><span class="q-title">Posun k cílům + setup</span></div>
   <div class="q-desc">Jak moc tě to posunulo? Udělala sis předem vědomé nastavení?</div>
   <div class="scale-row">
     <span class="scale-label">Posun (1–10):</span>
@@ -316,7 +415,7 @@
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">6/8</span><span class="q-title">Focus – jasný blok</span></div>
+  <div class="q-header"><span class="q-num">8/10</span><span class="q-title">Focus – jasný blok</span></div>
   <div class="q-desc">Šla jsi v jednom bloku za jedním cílem?</div>
   <div class="scale-row">
     <span class="scale-label">Skóre 1–10:</span>
@@ -331,7 +430,7 @@
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">7/8</span><span class="q-title">Vědomost vs autopilot</span></div>
+  <div class="q-header"><span class="q-num">9/10</span><span class="q-title">Vědomost vs autopilot</span></div>
   <div class="q-desc">Jak moc jsi dělala vše vědomě a záměrně?</div>
   <div class="scale-row">
     <span class="scale-label">Skóre 1–10:</span>
@@ -351,7 +450,7 @@
 </div>
 
 <div class="question">
-  <div class="q-header"><span class="q-num">8/8</span><span class="q-title">Odolnost vůči vyrušení</span></div>
+  <div class="q-header"><span class="q-num">10/10</span><span class="q-title">Odolnost vůči vyrušení</span></div>
   <div class="q-desc">Jak moc ses NEnechala vyrušit?</div>
   <div class="scale-row">
     <span class="scale-label">Skóre 1–10:</span>
@@ -367,6 +466,131 @@
 
 <div class="actions">
   <button type="submit">Uložit reflexi</button>
+</div>
+
+</form>
+
+<form id="vecer-form" style="display:none">
+
+<div class="question">
+  <div class="q-header"><span class="q-num">1/9</span><span class="q-title">Jak jsem se dnes cítila</span></div>
+  <div class="q-desc">Které pocity dnes převládaly a jak se den uvnitř měnil?</div>
+  <div class="chips">
+    <label><input type="checkbox" name="v_pocity" value="klid"><span>klid</span></label>
+    <label><input type="checkbox" name="v_pocity" value="radost"><span>radost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="vděčnost"><span>vděčnost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="nadšení"><span>nadšení</span></label>
+    <label><input type="checkbox" name="v_pocity" value="zvědavost"><span>zvědavost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="hrdost"><span>hrdost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="blízkost"><span>blízkost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="únava"><span>únava</span></label>
+    <label><input type="checkbox" name="v_pocity" value="napětí"><span>napětí</span></label>
+    <label><input type="checkbox" name="v_pocity" value="tlak"><span>tlak</span></label>
+    <label><input type="checkbox" name="v_pocity" value="úzkost"><span>úzkost</span></label>
+    <label><input type="checkbox" name="v_pocity" value="vztek"><span>vztek</span></label>
+    <label><input type="checkbox" name="v_pocity" value="smutek"><span>smutek</span></label>
+    <label><input type="checkbox" name="v_pocity" value="prázdno"><span>prázdno</span></label>
+    <label><input type="checkbox" name="v_pocity" value="zahlcení"><span>zahlcení</span></label>
+    <label><input type="checkbox" name="v_pocity" value="nuda"><span>nuda</span></label>
+  </div>
+  <textarea name="v_prubeh" placeholder="Ráno…, přes den…, večer… Co ty změny spustilo?"></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">2/9</span><span class="q-title">Den v číslech</span></div>
+  <div class="q-desc">1 = skoro vůbec, 10 = naplno.</div>
+  <div class="scale-row">
+    <span class="scale-label">Energie:</span>
+    <div class="slider-wrap">
+      <input type="range" name="v_energie" min="1" max="10" value="5" data-target="v_energie_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="v_energie_val">5</span>
+  </div>
+  <div class="scale-row">
+    <span class="scale-label">Radost:</span>
+    <div class="slider-wrap">
+      <input type="range" name="v_radost" min="1" max="10" value="5" data-target="v_radost_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="v_radost_val">5</span>
+  </div>
+  <div class="scale-row">
+    <span class="scale-label">Klid:</span>
+    <div class="slider-wrap">
+      <input type="range" name="v_klid" min="1" max="10" value="5" data-target="v_klid_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="v_klid_val">5</span>
+  </div>
+  <div class="scale-row">
+    <span class="scale-label">Přítomnost:</span>
+    <div class="slider-wrap">
+      <input type="range" name="v_pritomnost" min="1" max="10" value="5" data-target="v_pritomnost_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="v_pritomnost_val">5</span>
+  </div>
+  <div class="scale-row">
+    <span class="scale-label">Soulad se sebou:</span>
+    <div class="slider-wrap">
+      <input type="range" name="v_soulad" min="1" max="10" value="5" data-target="v_soulad_val">
+      <div class="slider-ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>10</span></div>
+    </div>
+    <span class="value-display" id="v_soulad_val">5</span>
+  </div>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">3/9</span><span class="q-title">Co jsem dnes opravdu žila</span></div>
+  <div class="q-desc">Ve kterých chvílích jsem byla nejvíc živá a u toho? S kým, při čem?</div>
+  <textarea name="v_zila" placeholder="Chvíle, které bych si chtěla pamatovat."></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">4/9</span><span class="q-title">Co jsem jen přežila</span></div>
+  <div class="q-desc">Co jsem odbavila na autopilota nebo vydržela se zaťatými zuby?</div>
+  <textarea name="v_prezila" placeholder="Co z toho bych příště nechtěla dělat sama, nebo vůbec?"></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">5/9</span><span class="q-title">Energie dne</span></div>
+  <div class="q-desc">Co mě dobilo a co mi energii vzalo?</div>
+  <label class="note-label">Dobilo mě</label>
+  <textarea name="v_dobilo" placeholder="Činnosti, lidé, místa."></textarea>
+  <label class="note-label">Vzalo mi energii</label>
+  <textarea name="v_vzalo" placeholder="Činnosti, lidé, situace."></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">6/9</span><span class="q-title">Čemu jsem se vyhnula</span></div>
+  <div class="q-desc">Co jsem nechtěla cítit, říct nebo udělat?</div>
+  <textarea name="v_vyhnula" placeholder="Bez výčitek, jen to pojmenovat."></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">7/9</span><span class="q-title">Lidé</span></div>
+  <div class="q-desc">S kým jsem byla opravdu v kontaktu? Kde jsem chyběla?</div>
+  <textarea name="v_lide" placeholder="Rodina, tým, klienti, já sama."></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">8/9</span><span class="q-title">Vděčnost</span></div>
+  <div class="q-desc">Za co jsem dnes vděčná?</div>
+  <textarea name="v_vdecnost" placeholder="Tři věci, i malé."></textarea>
+</div>
+
+<div class="question">
+  <div class="q-header"><span class="q-num">9/9</span><span class="q-title">Co si beru a co pouštím</span></div>
+  <div class="q-desc">Co si z dneška odnáším, co nechávám být a s čím chci vstoupit do zítřka?</div>
+  <label class="note-label">Beru si a pouštím</label>
+  <textarea name="v_beru" placeholder=""></textarea>
+  <label class="note-label">Záměr na zítřek</label>
+  <textarea name="v_zamer" placeholder="Ne úkol. Jak chci zítra být."></textarea>
+</div>
+
+<div class="actions">
+  <button type="submit">Uložit večerní reflexi</button>
 </div>
 
 </form>
@@ -417,6 +641,74 @@ document.querySelectorAll('input[type=range]').forEach(r => {
     colorize(target, +r.value);
   });
 });
+
+// =============== Aktivity ===============
+const AREAS = ['EB21', 'HumanSoft', 'Recovery studio', 'Domácnost', 'Osobní'];
+const actList = document.getElementById('act-list');
+function addActivityRow() {
+  const row = document.createElement('div');
+  row.className = 'act-row';
+  row.innerHTML = `
+    <input type="text" class="a-name" placeholder="Činnost, např. příprava workshopu" maxlength="120" autocomplete="off" aria-label="Činnost">
+    <div class="act-grid">
+      <select class="a-area" aria-label="Oblast">${AREAS.map(a => `<option>${a}</option>`).join('')}</select>
+      <input type="number" class="a-min" min="5" max="120" step="5" placeholder="min" inputmode="numeric" aria-label="Minuty">
+    </div>
+    <div class="act-grid2">
+      <select class="a-money" aria-label="Hodnota">
+        <option value="1">1 · zvládne kdokoli</option>
+        <option value="2" selected>2 · střední</option>
+        <option value="3">3 · vysoká</option>
+        <option value="4">4 · tohle vydělává</option>
+      </select>
+      <select class="a-energy" aria-label="Energie">
+        <option value="plus">Dobíjí mě</option>
+        <option value="minus">Bere mi energii</option>
+      </select>
+    </div>
+    <div class="act-foot"><button type="button" class="act-del">Odebrat</button></div>`;
+  row.querySelector('.act-del').addEventListener('click', () => {
+    row.remove();
+    if (!actList.children.length) addActivityRow();
+  });
+  actList.appendChild(row);
+  return row;
+}
+function readActivities() {
+  return Array.from(actList.querySelectorAll('.act-row')).map(r => ({
+    nazev: r.querySelector('.a-name').value.trim(),
+    oblast: r.querySelector('.a-area').value,
+    minuty: +r.querySelector('.a-min').value || null,
+    hodnota: +r.querySelector('.a-money').value,
+    energie: r.querySelector('.a-energy').value
+  })).filter(a => a.nazev);
+}
+document.getElementById('act-add').addEventListener('click', () => {
+  addActivityRow().querySelector('.a-name').focus();
+});
+addActivityRow();
+
+// =============== Režim: blok / večer ===============
+function setMode(mode) {
+  const vecer = mode === 'vecer';
+  document.getElementById('reflexe-form').style.display = vecer ? 'none' : 'block';
+  document.getElementById('vecer-form').style.display = vecer ? 'block' : 'none';
+  document.getElementById('tab-blok').classList.toggle('on', !vecer);
+  document.getElementById('tab-vecer').classList.toggle('on', vecer);
+  document.getElementById('mode-title').textContent = vecer ? 'Večerní reflexe dne' : 'Reflexe bloku';
+  document.getElementById('block-time').style.display = vecer ? 'none' : '';
+  document.getElementById('mode-dur').textContent = vecer ? 'trvání cca 8 minut' : 'trvání cca 4 minuty';
+  document.getElementById('hint-text').innerHTML = vecer
+    ? 'Zpomal. Tři nádechy a piš tak, jak to bylo, ne jak by to mělo být.'
+    : 'Odpovídej rychle a poctivě. Škály: <strong>1 = slabé, 10 = mistrovské</strong>.';
+  window.scrollTo(0, 0);
+}
+document.getElementById('tab-blok').addEventListener('click', () => setMode('blok'));
+document.getElementById('tab-vecer').addEventListener('click', () => setMode('vecer'));
+(function() {
+  const m = new URLSearchParams(location.search).get('mode');
+  if (m === 'vecer' || (!m && new Date().getHours() >= 20)) setMode('vecer');
+})();
 
 // =============== Toast ===============
 function showToast(text) {
@@ -507,14 +799,21 @@ function updateQueueInfo() {
 document.getElementById('reflexe-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
+  const acts = readActivities();
   const blockTime = document.getElementById('block-time').textContent;
   const data = {
-    datum: `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,
+    datum: todayStr(),
     cas_bloku: blockTime,
     typ: 'rychlá',
-    aktivity: fd.get('aktivity') || '',
+    aktivity: acts.map(a => a.nazev + (a.minuty ? ` (${a.minuty} min)` : '')).join('; '),
+    aktivity_seznam: acts,
+    vnitrni: {
+      pocity: fd.getAll('pocity'),
+      pocity_jine: (fd.get('pocity_jine') || '').trim(),
+      energie: +fd.get('energie_score'),
+      telo: fd.getAll('telo'),
+      co_jsem_zila: (fd.get('co_jsem_zila') || '').trim()
+    },
     pareto: { skore: +fd.get('pareto_score'), procent_cile: fd.get('pareto_percent') || null, poznamka: fd.get('pareto_note') || '' },
     parkinson: { skore: +fd.get('parkinson_score'), poznamka: fd.get('parkinson_note') || '' },
     zrouti: fd.get('zrouti') || '',
@@ -529,11 +828,44 @@ document.getElementById('reflexe-form').addEventListener('submit', async (e) => 
     data.mentalni_setup.skore, data.focus.skore, data.vedomost.skore, data.odolnost_vyruseni.skore
   ];
   data.celkovy_skor = Math.round((scores.reduce((a,b)=>a+b,0) / scores.length) * 10) / 10;
+  await finishReflexe(data);
+});
 
+// =============== Večerní reflexe ===============
+document.getElementById('vecer-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const t = k => (fd.get(k) || '').trim();
+  const data = {
+    datum: todayStr(),
+    typ: 'večer',
+    pocity: fd.getAll('v_pocity'),
+    prubeh: t('v_prubeh'),
+    skore: {
+      energie: +fd.get('v_energie'), radost: +fd.get('v_radost'), klid: +fd.get('v_klid'),
+      pritomnost: +fd.get('v_pritomnost'), soulad: +fd.get('v_soulad')
+    },
+    zila: t('v_zila'), prezila: t('v_prezila'),
+    dobilo: t('v_dobilo'), vzalo: t('v_vzalo'),
+    vyhnula: t('v_vyhnula'), lide: t('v_lide'), vdecnost: t('v_vdecnost'),
+    beru: t('v_beru'), zamer: t('v_zamer')
+  };
+  await finishReflexe(data);
+});
+
+function todayStr() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+}
+
+async function finishReflexe(data) {
   const json = JSON.stringify(data, null, 2);
   document.getElementById('json-output').textContent = json;
   document.getElementById('result').style.display = 'block';
   document.getElementById('reflexe-form').style.display = 'none';
+  document.getElementById('vecer-form').style.display = 'none';
+  document.querySelector('.mode-tabs').style.display = 'none';
   document.getElementById('notif-banner').style.display = 'none';
   document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
 
@@ -544,9 +876,8 @@ document.getElementById('reflexe-form').addEventListener('submit', async (e) => 
     localStorage.setItem('reflexe-historie', JSON.stringify(history));
   } catch(e) {}
 
-  // Zkus odeslat na webhook
   await sendReflexe(data, json);
-});
+}
 
 async function sendReflexe(data, json) {
   const url = getWebhookUrl();
@@ -573,7 +904,7 @@ async function sendReflexe(data, json) {
     await postToWebhook(data);
     statusEl.className = 'status-box ok';
     statusEl.textContent = '✓ Uloženo do Google Sheetu';
-    hintEl.textContent = 'Reflexe je zapsaná. Claude ji pak synchronizuje do Excelu i Wordu reflexe.';
+    hintEl.textContent = 'Reflexe je zapsaná. Aktivity se při týdenní revizi přenesou do auditu Výkupu času.';
     retryEl.style.display = 'none';
     // Pokud byly v queue staré záznamy, zkus je poslat taky
     await flushQueue();
@@ -720,7 +1051,7 @@ function scheduleNextReminder() {
   reminderTimeout = setTimeout(() => {
     if (Notification.permission === 'granted' && localStorage.getItem('reminders-enabled') === '1') {
       new Notification('⏰ Čas na reflexi', {
-        body: `Blok ${String(targetH).padStart(2,'0')}:00 — 3 minuty.`,
+        body: targetH === 20 ? 'Poslední blok a večerní reflexe dne.' : `Blok ${String(targetH).padStart(2,'0')}:00, 4 minuty.`,
         icon: 'icon-192.png',
         badge: 'icon-192.png',
         tag: 'reflexe-' + targetH,

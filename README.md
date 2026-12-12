@@ -1,12 +1,28 @@
 # Reflexe bloku – PWA pro Android
 
-Progressive Web App pro rychlou reflexi každého 2hodinového pracovního bloku. Nainstaluje se jako normální appka (ikona na ploše, funguje offline), po vyplnění ti zkopíruje JSON do schránky — vložíš ho do Claude chatu a on ti to zapíše do deníku.
+Progressive Web App pro reflexi každého 2hodinového pracovního bloku a pro večerní reflexi dne. Nainstaluje se jako normální appka (ikona na ploše, funguje offline) a zapisuje do Google Sheetu.
+
+## Co appka sbírá
+
+**Blok (každé 2 hodiny, cca 4 minuty)**
+
+1. **Co jsem dělala:** seznam aktivit, u každé oblast (EB21, HumanSoft, Recovery studio, Domácnost, Osobní), minuty, hodnota 1 až 4 a zda dobíjí, nebo bere energii. To je podklad pro audit a DRIP matici v nástroji Výkup času.
+2. **Jak jsem to žila:** pocity, energie, tělo a jedna dvě věty o tom, co jsem v bloku opravdu žila.
+3. **Jak jsem pracovala:** Pareto, Parkinson, žrouti času, posun k cílům, focus, vědomost, odolnost vůči vyrušení.
+
+**Večer (jednou denně, cca 8 minut)**
+
+Hlubší reflexe dne: jak jsem se cítila, co jsem opravdu žila a co jen přežila, co mě dobilo a co vyčerpalo, čemu jsem se vyhnula, lidé, vděčnost, co si beru a záměr na zítřek. Po 20:00 se appka otevře rovnou ve večerním režimu, jinak se přepíná záložkou Večer (nebo adresou `index.html?mode=vecer`).
+
+## Napojení na Výkup času
+
+Google Sheet má tři listy: **Reflexe** (jeden řádek za blok), **Aktivity** (jeden řádek za činnost) a **Večer** (jeden řádek za den). Při týdenní revizi Výkupu času Claude přečte list Aktivity, sečte minuty podle činností a navrhne zápis do auditu. Večerní odpovědi „co jsem jen přežila" a „co mi vzalo energii" slouží jako vodítko, co delegovat.
 
 ## Co je v balíčku
 
 ```
 android-app/
-├── index.html              # Hlavní formulář (8 otázek) + webhook integrace
+├── index.html              # Formulář bloku a večerní reflexe + webhook integrace
 ├── manifest.webmanifest    # PWA manifest (ikona, barvy, jméno)
 ├── sw.js                   # Service worker (offline + notifikace)
 ├── icon-192.png            # Ikona 192×192
@@ -55,11 +71,11 @@ PWA notifikace jsou spolehlivé dokud je appka „živá" v systému. Pro 100% j
 
 1. **Připomínka zazvoní** v sudou hodinu (4–20 h).
 2. Klikni na notifikaci → otevře se formulář s přednastaveným časem bloku.
-3. Vyplň 8 otázek (slidery + textová pole) – trvá 3 min.
+3. Vyplň 10 otázek (aktivity, pocity, slidery) – trvá 4 min. Večer přepni na záložku **Večer**.
 4. Klikni **Uložit reflexi**:
    - **S webhook nastavením:** data se odešlou do Google Sheetu → zelené ✓
    - **Bez webhooku (nebo offline):** JSON se zkopíruje do schránky → vložíš do Claude chatu
-5. Claude pak synchronizuje data do Excelu a Wordu reflexe.
+5. Při týdenní revizi se aktivity přenesou do auditu Výkupu času.
 
 ## Tipy
 
